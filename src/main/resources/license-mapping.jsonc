@@ -1,0 +1,75 @@
+// LicenseLynx is tried first; aliases outside its stable mappings remain here.
+// Propose new mappings: https://github.com/licenselynx/licenselynx/issues/new
+[
+  {
+    "exp": "Apache-1.0",
+    "names": [
+      "Apache License",
+      "Apache Software Licenses"
+    ]
+  },
+  {
+    "exp": "BSD-4-Clause",
+    "names": [
+      "BSD License",
+      "The BSD License",
+      "BSD"
+    ]
+  },
+  {
+    "exp": "CDDL-1.0",
+    "names": [
+      "CDDL License",
+      "CDDL"
+    ]
+  },
+  {
+    "exp": "(CDDL-1.0 OR GPL-2.0-with-classpath-exception)",
+    "names": [
+      "CDDL + GPLv2 with classpath exception",
+      "CDDL/GPLv2+CE"
+    ]
+  },
+  {
+    "exp": "(CDDL-1.1 OR GPL-2.0-only)",
+    "names": [
+      "Dual license consisting of the CDDL v1.1 and GPL v2"
+    ]
+  },
+  {
+    "exp": "GPL-2.0-only",
+    "names": [
+      "The GNU General Public License, v2 with Universal FOSS Exception, v1.0"
+    ]
+  },
+  {
+    "exp": "LGPL-2.0-only",
+    "names": [
+      "GNU Lesser General Public License (LGPL), version 2",
+      "GNU Lesser General Public License v2"
+    ]
+  },
+  {
+    "exp": "LGPL-2.0-or-later",
+    "names": [
+      "GNU Lesser General Public License (LGPL), version 2 or later",
+      "GNU Lesser General Public License v2 or later"
+    ]
+  },
+  {
+    "exp": "LGPL-2.1-only",
+    "names": [
+      "LGPL 2.1",
+      "LGPL v2.1",
+      "LGPL, version 2.1",
+      "GNU Lesser General Public License, Version 2.1",
+      "GNU LESSER GENERAL PUBLIC LICENSE 2.1"
+    ]
+  },
+  {
+    "exp": "MPL-1.0",
+    "names": [
+      "Mozilla Public License"
+    ]
+  }
+]
