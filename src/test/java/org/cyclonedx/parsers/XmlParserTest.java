@@ -2419,4 +2419,27 @@ public class XmlParserTest
                         tuple(Method.Technique.HASH_COMPARISON, "abc"));
         assertThat(identities.get(0).getTools()).extracting(BomReference::getRef).containsExactly("tool-a", "tool-b");
     }
+
+    @Test
+    void parseShouldPopulateSpecVersionForInputStream() throws Exception {
+        try (InputStream inputStream = getClass().getResourceAsStream("/bom-1.0.xml")) {
+            assertThat(inputStream).isNotNull();
+
+            final Bom bom = new XmlParser().parse(inputStream);
+
+            assertEquals("1.0", bom.getSpecVersion());
+        }
+    }
+
+    @Test
+    void parseShouldPopulateSpecVersionForReader() throws Exception {
+        try (java.io.Reader reader = new java.io.InputStreamReader(
+                Objects.requireNonNull(getClass().getResourceAsStream("/bom-1.0.xml")),
+                StandardCharsets.UTF_8)) {
+
+            final Bom bom = new XmlParser().parse(reader);
+
+            assertEquals("1.0", bom.getSpecVersion());
+        }
+    }
 }
