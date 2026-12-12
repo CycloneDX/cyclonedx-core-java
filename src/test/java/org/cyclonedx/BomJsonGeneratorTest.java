@@ -19,6 +19,7 @@
 package org.cyclonedx;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.cyclonedx.generators.BomGeneratorFactory;
 import org.cyclonedx.generators.json.BomJsonGenerator;
 import org.cyclonedx.generators.xml.BomXmlGenerator;
@@ -31,6 +32,7 @@ import org.cyclonedx.model.LicenseChoice;
 import org.cyclonedx.model.Metadata;
 import org.cyclonedx.model.Service;
 import org.cyclonedx.model.license.Expression;
+import org.cyclonedx.model.vulnerability.Vulnerability;
 import org.cyclonedx.parsers.JsonParser;
 import org.cyclonedx.parsers.XmlParser;
 import org.junit.jupiter.api.AfterEach;
@@ -49,6 +51,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 
@@ -63,6 +66,29 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class BomJsonGeneratorTest {
 
     private File tempFile;
+
+    @Test
+    public void ratingScoresRemainJsonNumbersAndOmitMissingValues() throws Exception {
+        final double score = 0.00076;
+        final Vulnerability.Rating rating = new Vulnerability.Rating();
+        rating.setScore(score);
+        final Vulnerability.Rating unscored = new Vulnerability.Rating();
+        unscored.setMethod(Vulnerability.Rating.Method.OTHER);
+        final Vulnerability vulnerability = new Vulnerability();
+        vulnerability.setId("TEST-2026-1");
+        vulnerability.addRating(rating);
+        vulnerability.addRating(unscored);
+        final Bom bom = new Bom();
+        bom.setVulnerabilities(List.of(vulnerability));
+
+        final BomJsonGenerator generator = BomGeneratorFactory.createJson(Version.VERSION_17, bom);
+        final JsonNode ratings = new ObjectMapper().readTree(generator.toJsonString()).at("/vulnerabilities/0/ratings");
+        final JsonNode jsonScore = ratings.path(0).path("score");
+        assertTrue(jsonScore.isNumber());
+        assertEquals(score, jsonScore.doubleValue());
+        assertTrue(ratings.path(1).isObject());
+        assertFalse(ratings.path(1).has("score"));
+    }
 
     @BeforeEach
     public void before() throws IOException {
