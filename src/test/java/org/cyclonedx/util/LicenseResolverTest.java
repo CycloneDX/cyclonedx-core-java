@@ -35,10 +35,19 @@ public class LicenseResolverTest {
         LicenseChoice l4 = LicenseResolver.resolve("https://opensource.org/license/apache-2.0");
         LicenseChoice l5 = LicenseResolver.resolve("https://www.apache.org/licenses/LICENSE-2.0");
         assertEquals("GPL-3.0-only", l1.getLicenses().get(0).getId());
-        assertEquals("GPL-3.0-only", l2.getLicenses().get(0).getId());
+        assertNull(l2);
         assertEquals("MIT", l3.getLicenses().get(0).getId());
         assertEquals("Apache-2.0", l4.getLicenses().get(0).getId());
         assertEquals("Apache-2.0", l5.getLicenses().get(0).getId());
+    }
+
+    @Test
+    public void ambiguousLicenseUrlTest() {
+        // A URL shared by -only and -or-later variants does not identify either one.
+        assertNull(LicenseResolver.resolve("https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html"));
+        // The name Hibernate declares resolves to the -or-later variant.
+        LicenseChoice c = LicenseResolver.resolve("GNU Library General Public License v2.1 or later");
+        assertEquals("LGPL-2.1-or-later", c.getLicenses().get(0).getId());
     }
 
     @Test

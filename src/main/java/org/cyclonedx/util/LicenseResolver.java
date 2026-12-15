@@ -111,6 +111,10 @@ public final class LicenseResolver {
         }
 
         if (licenses != null && (licenses.licenses != null && !licenses.licenses.isEmpty())) {
+            LicenseDetail urlMatch = null;
+            String urlMatchUrl = null;
+            boolean ambiguousUrl = false;
+
             for (LicenseDetail licenseDetail : licenses.licenses) {
 
                 final String primaryLicenseUrl = (licenseDetail.seeAlso != null && !licenseDetail.seeAlso.isEmpty()) ? licenseDetail.seeAlso.get(0) : null;
@@ -131,12 +135,23 @@ public final class LicenseResolver {
                                 final String licenseStringModified = urlNormalize(licenseString);
 
                                 if (licenseStringModified.equalsIgnoreCase(urlNormalize(url))) {
-                                    return createLicenseChoice(licenseDetail.licenseId, url, licenseDetail.isDeprecatedLicenseId, licenseTextSettings);
+                                    if (urlMatch == null) {
+                                        urlMatch = licenseDetail;
+                                        urlMatchUrl = url;
+                                    } else if (!urlMatch.licenseId.equalsIgnoreCase(licenseDetail.licenseId)) {
+                                        // A URL shared by multiple licenses (e.g. -only and -or-later
+                                        // variants) does not identify any one of them.
+                                        ambiguousUrl = true;
+                                    }
                                 }
                             }
                         }
                     }
                 }
+            }
+
+            if (urlMatch != null && !ambiguousUrl) {
+                return createLicenseChoice(urlMatch.licenseId, urlMatchUrl, urlMatch.isDeprecatedLicenseId, licenseTextSettings);
             }
         }
 
