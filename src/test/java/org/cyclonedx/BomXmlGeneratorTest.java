@@ -36,6 +36,7 @@ import org.cyclonedx.model.OrganizationalContact;
 import org.cyclonedx.model.Service;
 import org.cyclonedx.model.license.Expression;
 import org.cyclonedx.model.metadata.ToolInformation;
+import org.cyclonedx.model.vulnerability.Vulnerability;
 import org.cyclonedx.parsers.JsonParser;
 import org.cyclonedx.parsers.XmlParser;
 import org.junit.jupiter.api.AfterEach;
@@ -51,6 +52,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -83,6 +85,27 @@ public class BomXmlGeneratorTest {
     public void after() {
         tempFile.delete();
         tempFile.getParentFile().delete();
+    }
+
+    @ParameterizedTest
+    @ValueSource(doubles = {0.00076, 0.000000000001, 0.0, 7.5})
+    public void ratingScoresUseXmlDecimalNotation(final double score) throws Exception {
+        final Vulnerability.Rating rating = new Vulnerability.Rating();
+        rating.setScore(score);
+        rating.setMethod(Vulnerability.Rating.Method.OTHER);
+        final Vulnerability vulnerability = new Vulnerability();
+        vulnerability.setId("TEST-2026-1");
+        vulnerability.addRating(rating);
+        final Bom bom = new Bom();
+        bom.setVulnerabilities(List.of(vulnerability));
+
+        for (Version version : List.of(Version.VERSION_15, Version.VERSION_17)) {
+            final BomXmlGenerator generator = BomGeneratorFactory.createXml(version, bom);
+            final String xml = generator.toXmlString();
+            final String rendered = generator.generate().getElementsByTagName("score").item(0).getTextContent();
+            assertEquals(BigDecimal.valueOf(score).toPlainString(), rendered);
+            assertTrue(new XmlParser().isValid(writeToFile(xml), version));
+        }
     }
 
     @Test
