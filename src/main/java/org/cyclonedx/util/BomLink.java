@@ -22,6 +22,7 @@ import org.cyclonedx.exception.BomLinkException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * Parses URNs that conform to the "cdx" namespace identifier
@@ -30,6 +31,7 @@ import java.util.UUID;
  */
 public class BomLink {
 
+    private static final Pattern SERIAL_NUMBER_PATTERN = Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
     private static final String EXCEPTION_MESSAGE = "Invalid BOM-Link. URN syntax must conform to \"urn:cdx:serialNumber/version#bom-ref\" where serialNumber is a valid UUID (required), version is an integer (required), and bom-ref is optional.";
     private final UUID serialNumber;
     private final int version;
@@ -41,8 +43,15 @@ public class BomLink {
                 final URI uri = new URI(urn);
                 final String[] parts = uri.getSchemeSpecificPart().split("/");
                 if (parts.length == 2) {
-                    this.serialNumber = UUID.fromString(parts[0].replace("cdx:", ""));
+                    final String serialNumberString = parts[0].replace("cdx:", "");
+                    if (!SERIAL_NUMBER_PATTERN.matcher(serialNumberString).matches()) {
+                        throw new BomLinkException(EXCEPTION_MESSAGE);
+                    }
+                    this.serialNumber = UUID.fromString(serialNumberString);
                     this.version = Integer.parseInt(parts[1]);
+                    if (this.version < 1) {
+                        throw new BomLinkException(EXCEPTION_MESSAGE);
+                    }
                     this.bomRef = uri.getFragment();
                 } else {
                     throw new BomLinkException(EXCEPTION_MESSAGE);

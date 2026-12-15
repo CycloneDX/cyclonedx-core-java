@@ -43,6 +43,9 @@ public class BomLinkTest {
         assertFalse(BomLink.isBomLink("urn:cdx:foo/1"));
         assertFalse(BomLink.isBomLink("urn:foo:dbd9e325-a02e-4bd1-9a21-5123edd1b27/1"));
         assertFalse(BomLink.isBomLink("foo:cdx:dbd9e325-a02e-4bd1-9a21-5123edd1b27/1"));
+        assertFalse(BomLink.isBomLink("urn:cdx:3e671687-395b-41f5-a30f-a58921a69b79/0"));
+        assertFalse(BomLink.isBomLink("urn:cdx:1-1-1-1-1/1"));
+        assertFalse(BomLink.isBomLink("urn:cdx:3e671687-395b-41f5-a30f-a58921a69b79/-5"));
     }
 
     @Test
