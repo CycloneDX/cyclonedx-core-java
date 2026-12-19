@@ -44,10 +44,13 @@ import javax.xml.transform.stream.StreamSource;
 import javax.xml.validation.Schema;
 import javax.xml.validation.Validator;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;
+import java.io.StringReader;
+import java.io.StringWriter;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.util.HashMap;
@@ -107,7 +110,15 @@ public class XmlParser extends CycloneDxSchema implements Parser {
      */
     public Bom parse(final InputStream inputStream) throws ParseException {
         try {
-            return MAPPER.readValue(inputStream, Bom.class);
+            final ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+            final byte[] buffer = new byte[8192];
+            int bytesRead;
+
+            while ((bytesRead = inputStream.read(buffer)) != -1) {
+                outputStream.write(buffer, 0, bytesRead);
+            }
+
+            return parse(outputStream.toByteArray());
         } catch (IOException e) {
             throw new ParseException(e);
         }
@@ -118,8 +129,19 @@ public class XmlParser extends CycloneDxSchema implements Parser {
      */
     public Bom parse(final Reader reader) throws ParseException {
         try {
-            return MAPPER.readValue(reader, Bom.class);
-        } catch (IOException e) {
+            final StringWriter writer = new StringWriter();
+            final char[] buffer = new char[8192];
+            int charsRead;
+
+            while ((charsRead = reader.read(buffer)) != -1) {
+                writer.write(buffer, 0, charsRead);
+            }
+
+            final String xml = writer.toString();
+            final String schemaVersion = identifySchemaVersion(new StringReader(xml));
+
+            return injectSchemaVersion(MAPPER.readValue(xml, Bom.class), schemaVersion);
+        } catch (IOException | XMLStreamException e) {
             throw new ParseException(e);
         }
     }
@@ -200,7 +222,8 @@ public class XmlParser extends CycloneDxSchema implements Parser {
     /**
      * {@inheritDoc}
      */
-    public List<ParseException> validate(final InputStream inputStream, final Version schemaVersion) throws IOException {
+    public List<ParseException> validate(final InputStream inputStream, final Version schemaVersion)
+            throws IOException {
         final Source source = new StreamSource(inputStream);
         return validate(source, schemaVersion);
     }
@@ -333,6 +356,30 @@ public class XmlParser extends CycloneDxSchema implements Parser {
         return validate(inputStream, schemaVersion).isEmpty();
     }
 
+    private String identifySchemaVersion(Reader in) throws XMLStreamException {
+        final XMLStreamReader reader = createSecureXmlStreamReader(in);
+        try {
+            while (reader.hasNext()) {
+                if (reader.next() != XMLStreamConstants.START_ELEMENT) {
+                    continue;
+                }
+
+                for (int i = 0; i < reader.getNamespaceCount(); i++) {
+                    if (reader.getNamespacePrefix(i) == null) {
+                        final String schemaVersion = SCHEMA_VERSION_BY_NAMESPACE.get(reader.getNamespaceURI(i));
+                        if (schemaVersion != null) {
+                            return schemaVersion;
+                        }
+                    }
+                }
+            }
+
+            return null;
+        } finally {
+            reader.close();
+        }
+    }
+
     private String identifySchemaVersion(InputStream in) throws XMLStreamException {
         final XMLStreamReader reader = createSecureXmlStreamReader(in);
         try {
@@ -358,10 +405,19 @@ public class XmlParser extends CycloneDxSchema implements Parser {
     }
 
     private XMLStreamReader createSecureXmlStreamReader(InputStream in) throws XMLStreamException {
-        //https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html#xmlinputfactory-a-stax-parser
+        // https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html#xmlinputfactory-a-stax-parser
         final XMLInputFactory factory = XmlFactoryUtils.newXMLInputFactory();
         factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
         factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
+        return factory.createXMLStreamReader(in);
+    }
+
+    private XMLStreamReader createSecureXmlStreamReader(Reader in) throws XMLStreamException {
+        final XMLInputFactory factory = XmlFactoryUtils.newXMLInputFactory();
+
+        factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
+        factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
+
         return factory.createXMLStreamReader(in);
     }
 }
