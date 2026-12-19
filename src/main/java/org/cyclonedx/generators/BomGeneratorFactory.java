@@ -44,4 +44,16 @@ public class BomGeneratorFactory {
     public static BomJsonGenerator createJson(Version version, Bom bom) {
         return new BomJsonGenerator(bom, version);
     }
+
+    /**
+     * Creates a JSON generator with the given line ending for pretty-printed output.
+     * @param version the version of the CycloneDX schema to use
+     * @param bom the BOM to generate
+     * @param lineEnding the line ending to use when pretty printing
+     * @return the configured JSON generator
+     * @since 13.6.0
+     */
+    public static BomJsonGenerator createJson(Version version, Bom bom, BomJsonGenerator.LineEnding lineEnding) {
+        return new BomJsonGenerator(bom, version, lineEnding);
+    }
 }
