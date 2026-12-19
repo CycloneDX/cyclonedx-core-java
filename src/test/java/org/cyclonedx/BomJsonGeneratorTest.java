@@ -21,6 +21,7 @@ package org.cyclonedx;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.cyclonedx.generators.BomGeneratorFactory;
 import org.cyclonedx.generators.json.BomJsonGenerator;
+import org.cyclonedx.generators.json.BomJsonGenerator.LineEnding;
 import org.cyclonedx.generators.xml.BomXmlGenerator;
 import org.cyclonedx.model.Bom;
 import org.cyclonedx.model.Component;
@@ -203,6 +204,36 @@ public class BomJsonGeneratorTest {
         assertTrue(parser.isValid(file, version));
         assertTrue(file.length() < prettyPrintedSize,
                    "Non pretty-printed output size should be smaller than pretty printed output size");
+    }
+
+    static Stream<Arguments> lineEndings() {
+        return Stream.of(
+                Arguments.of(LineEnding.LF, "\n"),
+                Arguments.of(LineEnding.CRLF, "\r\n")
+        );
+    }
+
+    @ParameterizedTest
+    @MethodSource("lineEndings")
+    public void testJsonLineEndings(LineEnding lineEnding, String separator) throws Exception {
+        final var bom = new Bom();
+        final var component = new Component();
+        component.setType(Type.LIBRARY);
+        component.setName("example");
+        bom.addComponent(component);
+        final var defaults = BomGeneratorFactory.createJson(Version.VERSION_16, bom);
+        final var generator = BomGeneratorFactory.createJson(Version.VERSION_16, bom, lineEnding);
+
+        final String pretty = defaults.toJsonString();
+        assertTrue(pretty.startsWith("{" + System.lineSeparator()));
+        assertTrue(pretty.contains("[" + System.lineSeparator()));
+        final String expected = pretty.replace(System.lineSeparator(), separator);
+        assertEquals(expected, generator.toJsonString());
+        assertArrayEquals(expected.getBytes(StandardCharsets.UTF_8), generator.toJsonBytes(true));
+        final var out = new ByteArrayOutputStream();
+        generator.writeJson(out, true);
+        assertArrayEquals(expected.getBytes(StandardCharsets.UTF_8), out.toByteArray());
+        assertEquals(defaults.toJsonString(false), generator.toJsonString(false));
     }
 
     @ParameterizedTest

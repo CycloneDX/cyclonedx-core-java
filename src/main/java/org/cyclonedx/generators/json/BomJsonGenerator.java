@@ -44,6 +44,22 @@ import org.cyclonedx.util.serializer.TrimStringSerializer;
 
 public class BomJsonGenerator extends AbstractBomGenerator
 {
+  /**
+   * Line endings for pretty-printed JSON. Use a fixed ending for reproducible output across platforms.
+   * @since 13.6.0
+   */
+  public enum LineEnding {
+    SYSTEM(DefaultIndenter.SYS_LF),
+    LF("\n"),
+    CRLF("\r\n");
+
+    private final DefaultIndenter indenter;
+
+    LineEnding(String value) {
+      this.indenter = DefaultIndenter.SYSTEM_LINEFEED_INSTANCE.withLinefeed(value);
+    }
+  }
+
   private final DefaultPrettyPrinter prettyPrinter;
 
   /**
@@ -52,7 +68,19 @@ public class BomJsonGenerator extends AbstractBomGenerator
    * @param version the version of the CycloneDX schema to use.
    */
   public BomJsonGenerator(Bom bom, final Version version) {
+    this(bom, version, LineEnding.SYSTEM);
+  }
+
+  /**
+   * Constructs a JSON generator with the specified line ending.
+   * @param bom the BOM to generate
+   * @param version the version of the CycloneDX schema to use
+   * @param lineEnding the line ending for pretty-printed output only
+   * @since 13.6.0
+   */
+  public BomJsonGenerator(Bom bom, final Version version, final LineEnding lineEnding) {
     super(version, bom, Format.JSON);
+    final DefaultIndenter indenter = lineEnding.indenter;
     Bom modifiedBom = null;
     try {
       modifiedBom = injectBomFormatAndSpecVersion(bom);
@@ -61,8 +89,8 @@ public class BomJsonGenerator extends AbstractBomGenerator
     }
     this.bom = modifiedBom != null ? modifiedBom : bom;
     this.prettyPrinter = new DefaultPrettyPrinter();
-
-    setupPrettyPrinter(this.prettyPrinter);
+    this.prettyPrinter.indentObjectsWith(indenter);
+    this.prettyPrinter.indentArraysWith(indenter);
 
     this.mapper = new ObjectMapper();
     setupObjectMapper();
@@ -86,10 +114,6 @@ public class BomJsonGenerator extends AbstractBomGenerator
 
     componentWrapperModule.addSerializer(new ComponentWrapperSerializer(mapper));
     mapper.registerModule(componentWrapperModule);
-  }
-
-  private void setupPrettyPrinter(final DefaultPrettyPrinter prettyPrinter) {
-    prettyPrinter.indentArraysWith(DefaultIndenter.SYSTEM_LINEFEED_INSTANCE);
   }
 
   private  Bom injectBomFormatAndSpecVersion(Bom bom) throws GeneratorException {
