@@ -91,6 +91,20 @@ class HashesDeserializerTest {
         });
     }
 
+    @Test
+    void shouldTrimWhitespaceAroundXmlHashText() throws Exception {
+        assertThat(parseXml("<component><hashes><hash alg=\"MD5\">\n  2342c2eaf1feb9a80195dbaddf2ebaa3\n</hash></hashes></component>"))
+                .satisfiesExactly(hash -> assertThat(hash.getValue()).isEqualTo("2342c2eaf1feb9a80195dbaddf2ebaa3"));
+    }
+
+    @Test
+    void shouldKeepJsonHashContentUnchanged() throws Exception {
+        assertThat(parseJson("{\"hashes\":[{\"alg\":\"MD5\",\"content\":\" 2342c2eaf1feb9a80195dbaddf2ebaa3 \"}]}"))
+                .satisfiesExactly(hash -> assertThat(hash.getValue()).isEqualTo(" 2342c2eaf1feb9a80195dbaddf2ebaa3 "));
+        assertThat(parseJson("{\"hashes\":[{\"alg\":\"MD5\",\"\":\" 2342c2eaf1feb9a80195dbaddf2ebaa3 \"}]}"))
+                .satisfiesExactly(hash -> assertThat(hash.getValue()).isEqualTo(" 2342c2eaf1feb9a80195dbaddf2ebaa3 "));
+    }
+
     private static List<Hash> parseJson(String json) throws Exception {
         return new ObjectMapper().readValue(json, Component.class).getHashes();
     }

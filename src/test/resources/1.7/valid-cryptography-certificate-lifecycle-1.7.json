@@ -1,0 +1,92 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "serialNumber": "urn:uuid:5d2a8c1e-3f4b-4e6a-9c7d-8b1e2f3a4c5d",
+  "version": 1,
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "retired-server-cert",
+      "name": "retired.example.com",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "serialNumber": "0A1B2C3D4E5F",
+          "subjectName": "CN = retired.example.com",
+          "issuerName": "CN = Example Issuing CA",
+          "notValidBefore": "2023-01-01T00:00:00Z",
+          "notValidAfter": "2025-01-01T00:00:00Z",
+          "certificateFormat": "X.509",
+          "certificateExtension": "crt",
+          "certificateFileExtension": "crt",
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "3b7e72a8f0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7"
+          },
+          "certificateState": [
+            {
+              "state": "deactivated",
+              "reason": "Service retired"
+            },
+            {
+              "state": "destroyed"
+            },
+            {
+              "name": "archived",
+              "description": "Kept in the audit archive",
+              "reason": "Retention policy"
+            },
+            {
+              "name": ""
+            }
+          ],
+          "creationDate": "2022-12-20T09:00:00Z",
+          "activationDate": "2023-01-01T00:00:00Z",
+          "deactivationDate": "2024-06-30T12:00:00Z",
+          "revocationDate": "2024-07-01T08:30:00Z",
+          "destructionDate": "2024-07-15T10:00:00Z",
+          "certificateExtensions": [
+            {
+              "commonExtensionName": "keyUsage",
+              "commonExtensionValue": "Digital Signature, Key Encipherment"
+            },
+            {
+              "customExtensionName": "internalTicket",
+              "customExtensionValue": "OPS-1234"
+            },
+            {
+              "customExtensionName": "legacyFlag"
+            },
+            {
+              "commonExtensionName": "subjectKeyIdentifier",
+              "commonExtensionValue": ""
+            },
+            {
+              "customExtensionName": "",
+              "customExtensionValue": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "retired-server-key",
+      "name": "retired.example.com public key",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "state": "destroyed",
+          "size": 2048,
+          "format": "PEM",
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5"
+          }
+        }
+      }
+    }
+  ]
+}
