@@ -45,6 +45,7 @@ import javax.xml.validation.Schema;
 import javax.xml.validation.Validator;
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;
@@ -149,7 +150,9 @@ public class XmlParser extends CycloneDxSchema implements Parser {
      * {@inheritDoc}
      */
     public List<ParseException> validate(final File file) throws IOException {
-        return validate(file, CycloneDxSchema.VERSION_LATEST);
+        try (InputStream in = new FileInputStream(file)) {
+            return validate(file, identifySchemaVersionOrLatest(in));
+        }
     }
 
     /**
@@ -164,7 +167,7 @@ public class XmlParser extends CycloneDxSchema implements Parser {
      * {@inheritDoc}
      */
     public List<ParseException> validate(final byte[] bomBytes) throws IOException {
-        return validate(bomBytes, CycloneDxSchema.VERSION_LATEST);
+        return validate(bomBytes, identifySchemaVersionOrLatest(new ByteArrayInputStream(bomBytes)));
     }
 
     /**
@@ -331,6 +334,27 @@ public class XmlParser extends CycloneDxSchema implements Parser {
      */
     public boolean isValid(final InputStream inputStream, final Version schemaVersion) throws IOException {
         return validate(inputStream, schemaVersion).isEmpty();
+    }
+
+    /**
+     * Reads the schema version a document declares through its namespace. Falls back to the latest
+     * version when the document does not declare a known one or cannot be read, so that validation
+     * reports the problem instead of this lookup.
+     */
+    private Version identifySchemaVersionOrLatest(final InputStream in) {
+        try {
+            final String declared = identifySchemaVersion(in);
+            if (declared != null) {
+                for (final Version version : Version.values()) {
+                    if (version.getVersionString().equals(declared)) {
+                        return version;
+                    }
+                }
+            }
+        } catch (XMLStreamException e) {
+            // fall through: validation reports the malformed document
+        }
+        return CycloneDxSchema.VERSION_LATEST;
     }
 
     private String identifySchemaVersion(InputStream in) throws XMLStreamException {

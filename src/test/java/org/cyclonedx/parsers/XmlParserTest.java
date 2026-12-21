@@ -2419,4 +2419,14 @@ public class XmlParserTest
                         tuple(Method.Technique.HASH_COMPARISON, "abc"));
         assertThat(identities.get(0).getTools()).extracting(BomReference::getRef).containsExactly("tool-a", "tool-b");
     }
+
+    @Test
+    void validateWithoutVersionShouldUseTheSchemaVersionOfTheDocument() throws Exception {
+        final File file = new File(Objects.requireNonNull(this.getClass().getResource("/bom-1.4.xml")).getFile());
+        final XmlParser parser = new XmlParser();
+
+        assertThat(parser.validate(file)).isEmpty();
+        assertThat(parser.validate(java.nio.file.Files.readAllBytes(file.toPath()))).isEmpty();
+        assertTrue(parser.isValid(file));
+    }
 }
