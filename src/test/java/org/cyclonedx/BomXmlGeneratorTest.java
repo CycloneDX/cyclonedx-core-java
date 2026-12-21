@@ -34,6 +34,13 @@ import org.cyclonedx.model.LicenseChoice;
 import org.cyclonedx.model.Metadata;
 import org.cyclonedx.model.OrganizationalContact;
 import org.cyclonedx.model.Service;
+import org.cyclonedx.model.component.crypto.CertificateExtension;
+import org.cyclonedx.model.component.crypto.CertificateProperties;
+import org.cyclonedx.model.component.crypto.CertificateState;
+import org.cyclonedx.model.component.crypto.CryptoProperties;
+import org.cyclonedx.model.component.crypto.enums.AssetType;
+import org.cyclonedx.model.component.crypto.enums.CertificateLifecycleState;
+import org.cyclonedx.model.component.crypto.enums.CommonExtensionName;
 import org.cyclonedx.model.license.Expression;
 import org.cyclonedx.model.metadata.ToolInformation;
 import org.cyclonedx.parsers.JsonParser;
@@ -55,6 +62,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
@@ -1381,6 +1389,102 @@ public class BomXmlGeneratorTest {
         File file = writeToFile(xml);
         XmlParser parser = new XmlParser();
         assertTrue(parser.isValid(file, Version.VERSION_17));
+    }
+
+    @Test
+    public void schema17CertificateLifecycleFieldsGenerationTest() throws Exception {
+        Bom bom = createCommonBomXml("/1.7/valid-cryptography-certificate-lifecycle-1.7.xml");
+        String[] newElements = {
+            "<serialNumber>", "<certificateFileExtension>", "<fingerprint alg=\"SHA-256\">", "<certificateState>",
+            "<creationDate>", "<activationDate>", "<deactivationDate>", "<revocationDate>", "<destructionDate>",
+            "<certificateExtensions>", "<customExtensionName>",
+            "c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5"
+        };
+        String deprecatedExtension = "<certificateExtension>crt</certificateExtension>";
+        XmlParser parser = new XmlParser();
+
+        String xml = BomGeneratorFactory.createXml(Version.VERSION_17, bom).toXmlString();
+        for (String element : newElements) {
+            assertTrue(xml.contains(element), element + " missing from 1.7 output: " + xml);
+        }
+        assertTrue(xml.contains(deprecatedExtension), xml);
+        assertTrue(parser.isValid(writeToFile(xml), Version.VERSION_17));
+        Bom reparsed = parser.parse(xml.getBytes(StandardCharsets.UTF_8));
+        for (int i = 0; i < 2; i++) {
+            assertEquals(bom.getComponents().get(i).getCryptoProperties().getCertificateProperties(),
+                reparsed.getComponents().get(i).getCryptoProperties().getCertificateProperties());
+            assertEquals(bom.getComponents().get(i).getCryptoProperties().getRelatedCryptoMaterialProperties(),
+                reparsed.getComponents().get(i).getCryptoProperties().getRelatedCryptoMaterialProperties());
+        }
+
+        xml = BomGeneratorFactory.createXml(Version.VERSION_16, bom).toXmlString();
+        for (String element : newElements) {
+            assertFalse(xml.contains(element), element + " present in 1.6 output: " + xml);
+        }
+        assertTrue(xml.contains(deprecatedExtension), xml);
+        assertTrue(parser.isValid(writeToFile(xml), Version.VERSION_16));
+    }
+
+    @Test
+    public void schema17EmptyCertificateExtensionsOmittedTest() throws Exception {
+        String xml = BomGeneratorFactory.createXml(Version.VERSION_17, createCertificateBom(List.of())).toXmlString();
+        assertFalse(xml.contains("certificateExtension"), xml);
+        assertTrue(new XmlParser().isValid(writeToFile(xml), Version.VERSION_17));
+    }
+
+    @Test
+    public void schema17SingleCertificateExtensionRoundTripTest() throws Exception {
+        CertificateExtension extension = new CertificateExtension();
+        extension.setCommonExtensionName(CommonExtensionName.KEY_USAGE);
+        extension.setCommonExtensionValue("Digital Signature");
+        String xml = BomGeneratorFactory.createXml(Version.VERSION_17, createCertificateBom(List.of(extension))).toXmlString();
+        XmlParser parser = new XmlParser();
+        assertTrue(parser.isValid(writeToFile(xml), Version.VERSION_17));
+
+        Bom reparsed = parser.parse(xml.getBytes(StandardCharsets.UTF_8));
+        assertEquals(List.of(extension),
+            reparsed.getComponents().get(0).getCryptoProperties().getCertificateProperties().getCertificateExtensions());
+    }
+
+    @Test
+    public void schema17NullCertificateExtensionSkippedTest() throws Exception {
+        CertificateExtension extension = new CertificateExtension();
+        extension.setCustomExtensionName("internalTicket");
+        String xml = BomGeneratorFactory.createXml(Version.VERSION_17, createCertificateBom(Arrays.asList(extension, null))).toXmlString();
+        assertEquals(1, xml.split("<certificateExtension>", -1).length - 1, xml);
+        assertTrue(new XmlParser().isValid(writeToFile(xml), Version.VERSION_17));
+    }
+
+    @Test
+    public void schema17SingleCertificateStateRoundTripTest() throws Exception {
+        CertificateState state = new CertificateState();
+        state.setState(CertificateLifecycleState.ACTIVE);
+        state.setReason("In service");
+        Bom bom = createCertificateBom(null);
+        bom.getComponents().get(0).getCryptoProperties().getCertificateProperties().setCertificateState(List.of(state));
+        String xml = BomGeneratorFactory.createXml(Version.VERSION_17, bom).toXmlString();
+        XmlParser parser = new XmlParser();
+        assertTrue(parser.isValid(writeToFile(xml), Version.VERSION_17));
+
+        Bom reparsed = parser.parse(xml.getBytes(StandardCharsets.UTF_8));
+        assertEquals(List.of(state),
+            reparsed.getComponents().get(0).getCryptoProperties().getCertificateProperties().getCertificateState());
+    }
+
+    private static Bom createCertificateBom(List<CertificateExtension> extensions) {
+        CertificateProperties certificateProperties = new CertificateProperties();
+        certificateProperties.setSubjectName("CN = example.com");
+        certificateProperties.setCertificateExtensions(extensions);
+        CryptoProperties cryptoProperties = new CryptoProperties();
+        cryptoProperties.setAssetType(AssetType.CERTIFICATE);
+        cryptoProperties.setCertificateProperties(certificateProperties);
+        Component component = new Component();
+        component.setType(Component.Type.CRYPTOGRAPHIC_ASSET);
+        component.setName("example.com");
+        component.setCryptoProperties(cryptoProperties);
+        Bom bom = new Bom();
+        bom.setComponents(List.of(component));
+        return bom;
     }
 
     private Bom createCommonBomXml(String resource) throws Exception {

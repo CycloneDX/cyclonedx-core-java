@@ -22,6 +22,7 @@ import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
 import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JsonDeserializer;
+import com.fasterxml.jackson.dataformat.xml.XmlMapper;
 import org.cyclonedx.model.Hash;
 
 import java.io.IOException;
@@ -61,8 +62,12 @@ public class HashDeserializer extends JsonDeserializer<Hash> {
                 // NB: For XML, content is the element's text, which gets translated
                 // to a field with empty name.
                 case "content":
-                case "":
                     value = p.getValueAsString();
+                    break;
+                case "":
+                    // The XSD types hash values as xs:token, so whitespace around the XML text is not part of the value.
+                    final String text = p.getValueAsString();
+                    value = text != null && p.getCodec() instanceof XmlMapper ? text.trim() : text;
                     break;
                 default:
                     continue;

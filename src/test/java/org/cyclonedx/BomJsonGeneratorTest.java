@@ -30,6 +30,10 @@ import org.cyclonedx.model.License;
 import org.cyclonedx.model.LicenseChoice;
 import org.cyclonedx.model.Metadata;
 import org.cyclonedx.model.Service;
+import org.cyclonedx.model.component.crypto.CertificateExtension;
+import org.cyclonedx.model.component.crypto.CertificateProperties;
+import org.cyclonedx.model.component.crypto.CryptoProperties;
+import org.cyclonedx.model.component.crypto.enums.AssetType;
 import org.cyclonedx.model.license.Expression;
 import org.cyclonedx.parsers.JsonParser;
 import org.cyclonedx.parsers.XmlParser;
@@ -49,6 +53,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 
@@ -146,6 +152,54 @@ public class BomJsonGeneratorTest {
 
         generator = BomGeneratorFactory.createJson(Version.VERSION_16, bom);
         assertNull(generator.toJsonNode().get("metadata").get("distributionConstraints"));
+    }
+
+    @Test
+    public void schema17CertificateLifecycleFieldsJsonTest() throws Exception {
+        final byte[] bomBytes = Objects.requireNonNull(this.getClass().getResourceAsStream("/1.7/valid-cryptography-certificate-lifecycle-1.7.json")).readAllBytes();
+        final Bom bom = new JsonParser().parse(bomBytes);
+        final String[] newFields = {
+            "serialNumber", "certificateFileExtension", "fingerprint", "certificateState", "creationDate",
+            "activationDate", "deactivationDate", "revocationDate", "destructionDate", "certificateExtensions"
+        };
+
+        BomJsonGenerator generator = BomGeneratorFactory.createJson(Version.VERSION_17, bom);
+        JsonNode components = generator.toJsonNode().get("components");
+        JsonNode certificate = components.get(0).get("cryptoProperties").get("certificateProperties");
+        for (String field : newFields) {
+            assertNotNull(certificate.get(field), field);
+        }
+        assertEquals("crt", certificate.get("certificateExtension").asText());
+        assertEquals(4, certificate.get("certificateState").size());
+        assertEquals(5, certificate.get("certificateExtensions").size());
+        assertEquals("c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5",
+            components.get(1).get("cryptoProperties").get("relatedCryptoMaterialProperties").get("fingerprint").get("content").asText());
+        assertTrue(new JsonParser().isValid(writeToFile(generator.toJsonString()), Version.VERSION_17));
+        Bom reparsed = new JsonParser().parse(generator.toJsonString().getBytes(StandardCharsets.UTF_8));
+        for (int i = 0; i < 2; i++) {
+            assertEquals(bom.getComponents().get(i).getCryptoProperties().getCertificateProperties(),
+                reparsed.getComponents().get(i).getCryptoProperties().getCertificateProperties());
+            assertEquals(bom.getComponents().get(i).getCryptoProperties().getRelatedCryptoMaterialProperties(),
+                reparsed.getComponents().get(i).getCryptoProperties().getRelatedCryptoMaterialProperties());
+        }
+
+        generator = BomGeneratorFactory.createJson(Version.VERSION_16, bom);
+        components = generator.toJsonNode().get("components");
+        certificate = components.get(0).get("cryptoProperties").get("certificateProperties");
+        for (String field : newFields) {
+            assertNull(certificate.get(field), field);
+        }
+        assertEquals("crt", certificate.get("certificateExtension").asText());
+        assertNull(components.get(1).get("cryptoProperties").get("relatedCryptoMaterialProperties").get("fingerprint"));
+        assertTrue(new JsonParser().isValid(writeToFile(generator.toJsonString()), Version.VERSION_16));
+    }
+
+    @Test
+    public void schema17EmptyCertificateExtensionsOmittedJsonTest() throws Exception {
+        BomJsonGenerator generator = BomGeneratorFactory.createJson(Version.VERSION_17, createCertificateBom(List.of()));
+        JsonNode certificate = generator.toJsonNode().get("components").get(0).get("cryptoProperties").get("certificateProperties");
+        assertNull(certificate.get("certificateExtensions"));
+        assertTrue(new JsonParser().isValid(writeToFile(generator.toJsonString()), Version.VERSION_17));
     }
 
     @Test
@@ -1157,6 +1211,33 @@ public class BomJsonGeneratorTest {
     private void assertExternalReferenceInfo(Bom bom) {
         assertEquals(3, bom.getExternalReferences().size());
         assertEquals(3, bom.getComponents().get(0).getExternalReferences().size());
+    }
+
+    @Test
+    public void schema17NullCertificateExtensionSkippedJsonTest() throws Exception {
+        CertificateExtension extension = new CertificateExtension();
+        extension.setCustomExtensionName("internalTicket");
+        BomJsonGenerator generator =
+            BomGeneratorFactory.createJson(Version.VERSION_17, createCertificateBom(Arrays.asList(extension, null)));
+        JsonNode certificate = generator.toJsonNode().get("components").get(0).get("cryptoProperties").get("certificateProperties");
+        assertEquals(1, certificate.get("certificateExtensions").size());
+        assertTrue(new JsonParser().isValid(writeToFile(generator.toJsonString()), Version.VERSION_17));
+    }
+
+    private static Bom createCertificateBom(List<CertificateExtension> extensions) {
+        CertificateProperties certificateProperties = new CertificateProperties();
+        certificateProperties.setSubjectName("CN = example.com");
+        certificateProperties.setCertificateExtensions(extensions);
+        CryptoProperties cryptoProperties = new CryptoProperties();
+        cryptoProperties.setAssetType(AssetType.CERTIFICATE);
+        cryptoProperties.setCertificateProperties(certificateProperties);
+        Component component = new Component();
+        component.setType(Component.Type.CRYPTOGRAPHIC_ASSET);
+        component.setName("example.com");
+        component.setCryptoProperties(cryptoProperties);
+        Bom bom = new Bom();
+        bom.setComponents(List.of(component));
+        return bom;
     }
 
     private File writeToFile(String jsonString) throws Exception {

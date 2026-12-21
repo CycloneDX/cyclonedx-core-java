@@ -1,0 +1,79 @@
+<?xml version="1.0"?>
+<bom xmlns="http://cyclonedx.org/schema/bom/1.7"
+     serialNumber="urn:uuid:5d2a8c1e-3f4b-4e6a-9c7d-8b1e2f3a4c5d"
+     version="1"
+>
+    <components>
+        <component type="cryptographic-asset" bom-ref="retired-server-cert">
+            <name>retired.example.com</name>
+            <cryptoProperties>
+                <assetType>certificate</assetType>
+                <certificateProperties>
+                    <serialNumber>0A1B2C3D4E5F</serialNumber>
+                    <subjectName>CN = retired.example.com</subjectName>
+                    <issuerName>CN = Example Issuing CA</issuerName>
+                    <notValidBefore>2023-01-01T00:00:00Z</notValidBefore>
+                    <notValidAfter>2025-01-01T00:00:00Z</notValidAfter>
+                    <certificateFormat>X.509</certificateFormat>
+                    <certificateExtension>crt</certificateExtension>
+                    <certificateFileExtension>crt</certificateFileExtension>
+                    <fingerprint alg="SHA-256">3b7e72a8f0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7</fingerprint>
+                    <certificateState>
+                        <state>deactivated</state>
+                        <reason>Service retired</reason>
+                    </certificateState>
+                    <certificateState>
+                        <state>destroyed</state>
+                    </certificateState>
+                    <certificateState>
+                        <name>archived</name>
+                        <description>Kept in the audit archive</description>
+                        <reason>Retention policy</reason>
+                    </certificateState>
+                    <certificateState>
+                        <name></name>
+                    </certificateState>
+                    <creationDate>2022-12-20T09:00:00Z</creationDate>
+                    <activationDate>2023-01-01T00:00:00Z</activationDate>
+                    <deactivationDate>2024-06-30T12:00:00Z</deactivationDate>
+                    <revocationDate>2024-07-01T08:30:00Z</revocationDate>
+                    <destructionDate>2024-07-15T10:00:00Z</destructionDate>
+                    <certificateExtensions>
+                        <certificateExtension>
+                            <commonExtensionName>keyUsage</commonExtensionName>
+                            <commonExtensionValue>Digital Signature, Key Encipherment</commonExtensionValue>
+                        </certificateExtension>
+                        <certificateExtension>
+                            <customExtensionName>internalTicket</customExtensionName>
+                            <customExtensionValue>OPS-1234</customExtensionValue>
+                        </certificateExtension>
+                        <certificateExtension>
+                            <customExtensionName>legacyFlag</customExtensionName>
+                        </certificateExtension>
+                        <certificateExtension>
+                            <commonExtensionName>subjectKeyIdentifier</commonExtensionName>
+                            <commonExtensionValue></commonExtensionValue>
+                        </certificateExtension>
+                        <certificateExtension>
+                            <customExtensionName></customExtensionName>
+                            <customExtensionValue></customExtensionValue>
+                        </certificateExtension>
+                    </certificateExtensions>
+                </certificateProperties>
+            </cryptoProperties>
+        </component>
+        <component type="cryptographic-asset" bom-ref="retired-server-key">
+            <name>retired.example.com public key</name>
+            <cryptoProperties>
+                <assetType>related-crypto-material</assetType>
+                <relatedCryptoMaterialProperties>
+                    <type>public-key</type>
+                    <state>destroyed</state>
+                    <size>2048</size>
+                    <format>PEM</format>
+                    <fingerprint alg="SHA-256">c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5</fingerprint>
+                </relatedCryptoMaterialProperties>
+            </cryptoProperties>
+        </component>
+    </components>
+</bom>

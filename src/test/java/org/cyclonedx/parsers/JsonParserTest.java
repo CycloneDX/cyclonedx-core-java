@@ -56,9 +56,15 @@ import org.cyclonedx.model.attestation.evidence.Data;
 import org.cyclonedx.model.attestation.evidence.Evidence;
 import org.cyclonedx.model.component.ModelCard;
 import org.cyclonedx.model.component.crypto.AlgorithmProperties;
+import org.cyclonedx.model.component.crypto.CertificateExtension;
+import org.cyclonedx.model.component.crypto.CertificateProperties;
+import org.cyclonedx.model.component.crypto.CertificateState;
 import org.cyclonedx.model.component.crypto.CryptoProperties;
+import org.cyclonedx.model.component.crypto.RelatedCryptoMaterialProperties;
 import org.cyclonedx.model.component.crypto.enums.AssetType;
+import org.cyclonedx.model.component.crypto.enums.CertificateLifecycleState;
 import org.cyclonedx.model.component.crypto.enums.CertificationLevel;
+import org.cyclonedx.model.component.crypto.enums.CommonExtensionName;
 import org.cyclonedx.model.component.crypto.enums.CryptoFunction;
 import org.cyclonedx.model.component.crypto.enums.ExecutionEnvironment;
 import org.cyclonedx.model.component.crypto.enums.ImplementationPlatform;
@@ -905,6 +911,58 @@ public class JsonParserTest
             .collect(Collectors.toList());
         assertEquals(Arrays.asList(ProtocolType.DTLS, ProtocolType.QUIC, ProtocolType.EAP_AKA,
             ProtocolType.EAP_AKA_PRIME, ProtocolType.PRINS, ProtocolType.FIVE_G_AKA), protocolTypes);
+    }
+
+    @Test
+    public void schema17_cbom_certificate_lifecycle() throws Exception {
+        final Bom bom = getJsonBom("1.7/valid-cryptography-certificate-lifecycle-1.7.json");
+
+        assertEquals(2, bom.getComponents().size());
+
+        CertificateProperties cp = bom.getComponents().get(0).getCryptoProperties().getCertificateProperties();
+        assertEquals("0A1B2C3D4E5F", cp.getSerialNumber());
+        assertEquals("crt", cp.getCertificateFileExtension());
+        assertEquals("crt", cp.getCertificateExtension());
+        assertEquals("SHA-256", cp.getFingerprint().getAlgorithm());
+        assertEquals("3b7e72a8f0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7", cp.getFingerprint().getValue());
+
+        assertEquals(4, cp.getCertificateState().size());
+        CertificateState deactivated = cp.getCertificateState().get(0);
+        assertEquals(CertificateLifecycleState.DEACTIVATED, deactivated.getState());
+        assertEquals("Service retired", deactivated.getReason());
+        assertEquals(CertificateLifecycleState.DESTROYED, cp.getCertificateState().get(1).getState());
+        CertificateState custom = cp.getCertificateState().get(2);
+        assertNull(custom.getState());
+        assertEquals("archived", custom.getName());
+        assertEquals("Kept in the audit archive", custom.getDescription());
+        assertEquals("Retention policy", custom.getReason());
+        assertEquals("", cp.getCertificateState().get(3).getName());
+
+        assertEquals("2022-12-20T09:00:00Z", cp.getCreationDate());
+        assertEquals("2023-01-01T00:00:00Z", cp.getActivationDate());
+        assertEquals("2024-06-30T12:00:00Z", cp.getDeactivationDate());
+        assertEquals("2024-07-01T08:30:00Z", cp.getRevocationDate());
+        assertEquals("2024-07-15T10:00:00Z", cp.getDestructionDate());
+
+        assertEquals(5, cp.getCertificateExtensions().size());
+        CertificateExtension common = cp.getCertificateExtensions().get(0);
+        assertEquals(CommonExtensionName.KEY_USAGE, common.getCommonExtensionName());
+        assertEquals("Digital Signature, Key Encipherment", common.getCommonExtensionValue());
+        CertificateExtension customExtension = cp.getCertificateExtensions().get(1);
+        assertNull(customExtension.getCommonExtensionName());
+        assertEquals("internalTicket", customExtension.getCustomExtensionName());
+        assertEquals("OPS-1234", customExtension.getCustomExtensionValue());
+        assertEquals("legacyFlag", cp.getCertificateExtensions().get(2).getCustomExtensionName());
+        assertNull(cp.getCertificateExtensions().get(2).getCustomExtensionValue());
+        assertEquals(CommonExtensionName.SUBJECT_KEY_IDENTIFIER, cp.getCertificateExtensions().get(3).getCommonExtensionName());
+        assertEquals("", cp.getCertificateExtensions().get(3).getCommonExtensionValue());
+        assertEquals("", cp.getCertificateExtensions().get(4).getCustomExtensionName());
+        assertEquals("", cp.getCertificateExtensions().get(4).getCustomExtensionValue());
+
+        RelatedCryptoMaterialProperties key =
+            bom.getComponents().get(1).getCryptoProperties().getRelatedCryptoMaterialProperties();
+        assertEquals("SHA-256", key.getFingerprint().getAlgorithm());
+        assertEquals("c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5", key.getFingerprint().getValue());
     }
 
     @Test
