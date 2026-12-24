@@ -29,13 +29,16 @@ import com.fasterxml.jackson.core.util.DefaultPrettyPrinter;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectWriter;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.module.SimpleModule;
+import com.fasterxml.jackson.databind.ser.std.StringSerializer;
 import org.cyclonedx.Format;
 import org.cyclonedx.Version;
 import org.cyclonedx.exception.GeneratorException;
 import org.cyclonedx.generators.AbstractBomGenerator;
 import org.cyclonedx.model.Bom;
 import org.cyclonedx.model.BomReference;
+import org.cyclonedx.model.component.evidence.Occurrence;
 import org.cyclonedx.util.introspector.VersionJsonAnnotationIntrospector;
 import org.cyclonedx.util.mixin.MixInBomReference;
 import org.cyclonedx.util.serializer.ComponentWrapperSerializer;
@@ -71,6 +74,7 @@ public class BomJsonGenerator extends AbstractBomGenerator
   private void setupObjectMapper() {
     mapper.setAnnotationIntrospector(new VersionJsonAnnotationIntrospector(version));
     mapper.addMixIn(BomReference.class, MixInBomReference.class);
+    mapper.addMixIn(Occurrence.class, OccurrenceMixIn.class);
 
     super.setupObjectMapper(false);
 
@@ -86,6 +90,12 @@ public class BomJsonGenerator extends AbstractBomGenerator
 
     componentWrapperModule.addSerializer(new ComponentWrapperSerializer(mapper));
     mapper.registerModule(componentWrapperModule);
+  }
+
+  private interface OccurrenceMixIn {
+    // Whitespace can be significant in a file path.
+    @JsonSerialize(using = StringSerializer.class)
+    String getLocation();
   }
 
   private void setupPrettyPrinter(final DefaultPrettyPrinter prettyPrinter) {
