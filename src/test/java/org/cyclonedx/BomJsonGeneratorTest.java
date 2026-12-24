@@ -26,10 +26,12 @@ import org.cyclonedx.model.Bom;
 import org.cyclonedx.model.Component;
 import org.cyclonedx.model.Dependency;
 import org.cyclonedx.model.Component.Type;
+import org.cyclonedx.model.Evidence;
 import org.cyclonedx.model.License;
 import org.cyclonedx.model.LicenseChoice;
 import org.cyclonedx.model.Metadata;
 import org.cyclonedx.model.Service;
+import org.cyclonedx.model.component.evidence.Occurrence;
 import org.cyclonedx.model.license.Expression;
 import org.cyclonedx.parsers.JsonParser;
 import org.cyclonedx.parsers.XmlParser;
@@ -38,6 +40,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -49,6 +52,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 
@@ -146,6 +150,34 @@ public class BomJsonGeneratorTest {
 
         generator = BomGeneratorFactory.createJson(Version.VERSION_16, bom);
         assertNull(generator.toJsonNode().get("metadata").get("distributionConstraints"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Version.class, names = {"VERSION_16", "VERSION_17"})
+    public void preservesOccurrenceLocationWhitespace(Version version) throws Exception {
+        List<String> locations = List.of(" cert.crt", "cert.crt ", "my  cert.crt", "my cert.crt", "  ");
+        Evidence evidence = new Evidence();
+        for (String location : locations) {
+            Occurrence occurrence = new Occurrence();
+            occurrence.setLocation(location);
+            evidence.addOccurrence(occurrence);
+        }
+
+        Component component = new Component();
+        component.setType(Type.FILE);
+        component.setName(" certificate  files ");
+        component.setEvidence(evidence);
+        Bom bom = new Bom();
+        bom.addComponent(component);
+
+        JsonNode serialized = BomGeneratorFactory.createJson(version, bom).toJsonNode().at("/components/0");
+        assertEquals("certificate files", serialized.path("name").asText());
+
+        List<String> serializedLocations = new ArrayList<>();
+        for (JsonNode occurrence : serialized.at("/evidence/occurrences")) {
+            serializedLocations.add(occurrence.path("location").asText());
+        }
+        assertEquals(locations, serializedLocations);
     }
 
     @Test
